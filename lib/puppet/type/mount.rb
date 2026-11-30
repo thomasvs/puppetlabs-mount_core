@@ -304,14 +304,16 @@ Puppet::Type.newtype(:mount, self_refresh: true) do
     dependencies[0..-2]
   end
 
-  # Autobefore the mount point's child file paths
-  autobefore(:file) do
-    dependencies = []
-    file_resources = catalog.resources.select { |resource| resource.type == :file }
-    children_file_resources = file_resources.select { |resource| File.expand_path(resource[:path]) =~ %r{^#{self[:name]}/.} }
-    children_file_resources.each do |child|
-      dependencies.push Pathname.new(child[:path])
+  # Autobefore the mount point's child file paths (Puppet 4+)
+  if respond_to?(:autobefore)
+    autobefore(:file) do
+      dependencies = []
+      file_resources = catalog.resources.select { |resource| resource.type == :file }
+      children_file_resources = file_resources.select { |resource| File.expand_path(resource[:path]) =~ %r{^#{self[:name]}/.} }
+      children_file_resources.each do |child|
+        dependencies.push Pathname.new(child[:path])
+      end
+      dependencies
     end
-    dependencies
   end
 end
